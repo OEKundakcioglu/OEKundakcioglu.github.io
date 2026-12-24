@@ -1,7 +1,7 @@
-/* Academic calendar page. Builds on style.css (top bar). No side panel here. */
+/* Academic calendar page. Builds on style.css (page tabs). No side panel here. */
 
-.calendar-page { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "main"; }
-.calendar-page main { background: #f4f6f8; }
+.su-app.calendar-page { grid-template-columns: minmax(0, 1fr); grid-template-areas: "tabs" "main"; }
+.calendar-page .su-main { background: #f4f6f8; }
 .calendar-page { --k-start: #1f5fbf; --k-adddrop: #2b8a6e; --k-withdraw: #c2571a; --k-holiday: #a23b5a; }
 
 .cal { width: 100%; max-width: 860px; margin: 0 auto; padding: 28px 24px 40px; }
@@ -48,10 +48,19 @@
 .tag.now { background: var(--k); color: #fff; }
 .tag.next { background: var(--brand-hi); color: #fff; }
 
-@media (max-width: 760px) {
+@media (max-width: 799.98px) {
   .cal { padding: 18px 12px 32px; }
   .cal-head h2 { font-size: 23px; }
   .term { padding: 12px 12px 14px; }
   .ev { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .ev-when small { display: inline; margin-left: 6px; }
+}
+
+/* The site's theme sets heading sizes with !important and zeroes the margin of a paragraph after a
+   heading; these put the sizes above back. */
+.su-app .cal-head h2 { font-size: 28px !important; }
+.su-app .term h3 { font-size: 19px !important; }
+.main-content .su-app .cal-head p { margin-top: 6px; }
+@media (max-width: 799.98px) {
+  .su-app .cal-head h2 { font-size: 23px !important; }
 }

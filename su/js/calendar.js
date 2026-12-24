@@ -81,7 +81,7 @@
 
   const all = CAL.terms.flatMap((t) => t.items);
   const next = all.filter((it) => daysFrom(it.start) > 0).sort((a, b) => a.start.localeCompare(b.start))[0] || null;
-  $('#cal-year').textContent = CAL.year;
+  $('.cal-year').textContent = CAL.year;
   $('#cal-now').innerHTML = nowLine(all, next);
   $('#cal-terms').innerHTML = CAL.terms.map((t) => {
     const done = t.items.length && t.items.every((it) => status(it) === 'past');

@@ -1,4 +1,4 @@
-/* Top bar: on a phone the page tabs scroll sideways; start with the current page's tab in view. */
+/* Page tabs: on a phone the page tabs scroll sideways; start with the current page's tab in view. */
 (() => {
   'use strict';
   const tabs = document.querySelector('.page-tabs');

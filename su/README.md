@@ -2,26 +2,29 @@
 
 For Sabancı University students, live at https://erhun.me/su/ (GitHub Pages, as part of this
 site): the academic calendar, room availability and a prerequisite flowchart.
-The site is plain HTML, CSS and JavaScript in this folder: no build step, no libraries, no server.
-Everything a student chooses is saved in their own browser.
+The three pages use the site's default layout (its top bar and navigation on the left); the rest
+is plain CSS and JavaScript in this folder, with no libraries and no server. Everything a student
+chooses is saved in their own browser.
 
 Moved here from the `DatartApps/su` repository, where a small Node server on Railway served the
 same files at su.datart.tr.
 
 ## Run it
 
-Open `su/index.html` straight from disk (double-click it): the data files are `.js` files, not
-fetched JSON, so no server is needed. Or serve the whole site with Jekyll and open `/su/`.
+Serve the whole site with Jekyll (`bundle exec jekyll serve`) and open `/su/`. The pages have
+front matter, so they no longer open straight from disk.
 
 ## Deploy
 
-Push to `main`; GitHub Pages publishes the folder as it is. Jekyll copies these files untouched
-(none has front matter). `su/tools/` and this README are left out of the published site
+Push to `main`; GitHub Pages builds the three pages into the site's layout and copies the CSS,
+JavaScript, data and fonts untouched. `su/tools/` and this README are left out of the published site
 (`exclude` in `_config.yml`).
 
 ## The pages
 
-The top bar reads Academic calendar, Room availability, Prerequisites (short names on a phone).
+A row of tabs under the site's top bar reads Academic calendar, Room availability, Prerequisites
+(short names on a phone). On a phone, Room availability and Prerequisites also show a button there
+(Filters, Options) that opens and closes their side panel; on a wider screen the panel is always open.
 
 **The current semester** is worked out from the academic calendar (`currentTerm` in
 `js/shared.js`): the semester whose classes are on or, between semesters, the one that starts
@@ -143,7 +146,7 @@ python su/tools/build_requirements.py --prereqs-only
 - `js/shared.js`: the current semester, the program pickers and the "Data: …" lines, used by all pages
 - `js/nav.js`: keeps the current page's tab in view when the tabs scroll on a phone
 - `js/programs.js`: the major picker's list, with each program's SU code
-- `css/style.css`: shared styling (top bar, side panel); the colours follow pay.datart.tr
+- `css/style.css`: shared styling (how the app sits in the site's layout, page tabs, side panel)
 - `data/courses.js`: Fall 2026-2027 sections (rebuild with `su/tools/build_schedule.py TERM --current`)
 - `data/schedule-202602.js`: Spring 2026-2027 sections (rebuild with `su/tools/build_schedule.py`)
 - `data/requirements.js`: requirements and course catalog (rebuild with `su/tools/build_requirements.py`)

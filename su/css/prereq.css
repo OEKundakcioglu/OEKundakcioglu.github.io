@@ -1,4 +1,4 @@
-/* Prerequisite flowchart page. Builds on style.css (top bar, sidebar). */
+/* Prerequisite flowchart page. Builds on style.css (page tabs, sidebar). */
 
 /* Same group colours as the 4-year plan (validated categorical palette, fixed order). */
 :root {
@@ -10,7 +10,7 @@
   --edge-on: #14213d;
 }
 
-.prereq-page main { background: #f4f6f8; }
+.prereq-page .su-main { background: #f4f6f8; }
 
 /* ---------- Sidebar ---------- */
 .side-scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 2px 4px 16px 0; }
@@ -44,7 +44,7 @@
 .d-list li { margin: 3px 0; }
 .d-list .or { color: var(--muted); font-size: 12px; }
 .d-chips { display: flex; flex-wrap: wrap; gap: 5px; }
-.d-none, .d-note { margin: 0; color: var(--muted); font-size: 12.5px; }
+.d-empty, .d-note { margin: 0; color: var(--muted); font-size: 12.5px; }
 .d-note { margin-top: 6px; }
 .jump {
   padding: 1px 7px; border: 1px solid #c8d0da; border-radius: 5px;

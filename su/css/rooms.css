@@ -1,6 +1,6 @@
-/* Room availability page. Builds on style.css (top bar, sidebar, list headings, buttons). */
+/* Room availability page. Builds on style.css (page tabs, sidebar, list headings, buttons). */
 
-.rooms-page main { background: #f4f6f8; }
+.rooms-page .su-main { background: #f4f6f8; }
 
 /* ---------- Side panel ---------- */
 .side-scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px 6px 16px 0; scrollbar-color: #c8d0da transparent; }
@@ -66,8 +66,8 @@
 .room.busy .r-tag { color: #6a3a3a; }
 
 /* No class schedule for the current semester: just the note, no room filters. */
-.no-rooms { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "main"; }
-.no-rooms #sidebar, .no-rooms .rm-wrap { display: none; }
+.no-rooms .su-app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "tabs" "main"; }
+.no-rooms #sidebar, .no-rooms .rm-wrap, .no-rooms .panel-toggle { display: none; }
 
 /* ---------- Main ---------- */
 .rm-top { padding: 14px 16px 8px; }
@@ -118,7 +118,7 @@
 .rm-foot { margin: 10px 16px 18px; color: var(--muted); font-size: 12.5px; }
 .rm-foot a { color: var(--brand-hi); font-weight: 600; }
 
-@media (max-width: 760px) {
+@media (max-width: 799.98px) {
   .rm-top { padding: 12px 12px 6px; }
   .rm-wrap { padding: 0 8px; }
   .rm-grid { min-width: 0; border-spacing: 2px; }
@@ -128,4 +128,17 @@
   .rm-grid td.free .fr { display: none; }
   .list-btn { display: inline-block; }
   .rm-foot { margin: 10px 12px 18px; }
+}
+
+/* The site's theme sets heading and table-cell sizes with !important, draws borders between
+   cells and zeroes the margin of a paragraph after a heading; these put the values above back. */
+.su-app .rm-head h2 { font-size: 20px !important; }
+.main-content .su-app .rm-meta { margin-top: 4px; }
+.su-app .rm-foot a { text-decoration: underline; }
+.su-app .rm-grid :is(th, td) { border: 0; }
+.su-app .rm-grid thead th { font-size: 13.5px !important; }
+.su-app .rm-grid th.time { font-size: 12.5px !important; }
+.su-app .rm-grid td.cell { font-size: 12px !important; }
+@media (max-width: 799.98px) {
+  .su-app .rm-grid td.cell { font-size: 11px !important; }
 }
