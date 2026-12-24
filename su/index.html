@@ -7,8 +7,8 @@ search_exclude: true
 permalink: /su/
 ---
 
-<link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/calendar.css">
+<link rel="stylesheet" href="css/style.css?v={{ site.time | date: "%Y%m%d%H%M%S" }}">
+<link rel="stylesheet" href="css/calendar.css?v={{ site.time | date: "%Y%m%d%H%M%S" }}">
 
 <div class="su-app calendar-page">
   <nav class="page-tabs" aria-label="SU pages">
@@ -38,7 +38,7 @@ permalink: /su/
 </div>
 
 <noscript><p>This page needs JavaScript.</p></noscript>
-<script src="data/calendar.js"></script>
-  <script src="js/shared.js"></script>
-  <script src="js/calendar.js"></script>
-  <script src="js/nav.js"></script>
+<script src="data/calendar.js?v={{ site.time | date: "%Y%m%d%H%M%S" }}"></script>
+<script src="js/shared.js?v={{ site.time | date: "%Y%m%d%H%M%S" }}"></script>
+<script src="js/calendar.js?v={{ site.time | date: "%Y%m%d%H%M%S" }}"></script>
+<script src="js/nav.js?v={{ site.time | date: "%Y%m%d%H%M%S" }}"></script>

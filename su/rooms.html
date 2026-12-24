@@ -7,8 +7,8 @@ search_exclude: true
 permalink: /su/rooms.html
 ---
 
-<link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/rooms.css">
+<link rel="stylesheet" href="css/style.css?v={{ site.time | date: "%Y%m%d%H%M%S" }}">
+<link rel="stylesheet" href="css/rooms.css?v={{ site.time | date: "%Y%m%d%H%M%S" }}">
 
 <div class="su-app rooms-page">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -65,10 +65,10 @@ permalink: /su/rooms.html
 </div>
 
 <noscript><p>This page needs JavaScript.</p></noscript>
-<script src="data/courses.js"></script>
-  <script src="data/schedule-202602.js"></script>
-  <script src="data/rooms.js"></script>
-  <script src="data/calendar.js"></script>
-  <script src="js/shared.js"></script>
-  <script src="js/rooms.js"></script>
-  <script src="js/nav.js"></script>
+<script src="data/courses.js?v={{ site.time | date: "%Y%m%d%H%M%S" }}"></script>
+<script src="data/schedule-202602.js?v={{ site.time | date: "%Y%m%d%H%M%S" }}"></script>
+<script src="data/rooms.js?v={{ site.time | date: "%Y%m%d%H%M%S" }}"></script>
+<script src="data/calendar.js?v={{ site.time | date: "%Y%m%d%H%M%S" }}"></script>
+<script src="js/shared.js?v={{ site.time | date: "%Y%m%d%H%M%S" }}"></script>
+<script src="js/rooms.js?v={{ site.time | date: "%Y%m%d%H%M%S" }}"></script>
+<script src="js/nav.js?v={{ site.time | date: "%Y%m%d%H%M%S" }}"></script>
