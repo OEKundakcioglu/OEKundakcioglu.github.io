@@ -30,7 +30,7 @@
   const pad = (n) => String(n).padStart(2, '0');
   const start = (r) => `${pad(8 + r)}:40`;
   const end = (r) => `${pad(9 + r)}:30`; // a row r ends at end(r)
-  const phone = () => window.matchMedia('(max-width: 760px)').matches;
+  const phone = () => window.matchMedia('(max-width: 799.98px)').matches;
 
   // ---------- Rooms ----------
   const RD = window.ROOM_DATA || { rooms: [], attributes: [], buildings: {} };
@@ -202,7 +202,7 @@
       const shown = NEEDS.filter(([, names]) => room.attrs.some((a) => names.includes(a))).map(([k]) => k);
       const other = room.attrs.filter((a) => !NEEDS.some(([, names]) => names.includes(a)) && !['Without Window'].includes(a));
       head.innerHTML = `
-        <button id="back-btn" class="btn back" type="button">← All rooms</button>
+        <button id="back-btn" class="su-btn back" type="button">← All rooms</button>
         <h2>${esc(room.id)} <small>${esc(room.name)}</small></h2>
         <p class="rm-meta"><b>${room.seats}</b> seats · ${esc(room.type)} · ${esc(RD.buildings[room.b] || room.b)} · ${esc(term.name)}</p>
         ${room.attrs.length ? `<div class="attrs">${shown.map((k) => `<span class="attr key">${esc(k)}</span>`).join('')}${other.map((a) => `<span class="attr">${esc(a.replace('Online/Hbyrid Room', 'Online/hybrid'))}</span>`).join('')}</div>` : ''}
@@ -234,7 +234,7 @@
         <h2>Free rooms <small>${esc(term.name)}</small></h2>
         <p class="rm-meta">${esc(filters)} – ${list.length} rooms</p>
         <p class="rm-how">Each box shows <b>how many of these rooms are free</b> in that hour. Click an hour to list them, then click a room to see its week.</p>
-        <button id="list-btn" class="btn primary list-btn" type="button">Show free rooms</button>`;
+        <button id="list-btn" class="su-btn primary list-btn" type="button">Show free rooms</button>`;
       let max = 1;
       const counts = [];
       for (let r = 0; r < ROWS; r++) for (let d = 0; d < DAYS.length; d++) {

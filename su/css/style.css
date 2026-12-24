@@ -16,8 +16,8 @@
 
 :root {
   --sans: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --top-h: 56px;
-  --side-w: 380px;
+  --tabs-h: 44px;
+  --side-w: 340px;
   --brand: #14213d;
   --brand-hi: #1f5fbf;
   --side: #ffffff;
@@ -40,21 +40,60 @@
   --mono: "Geist Mono", ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
 }
 
-* { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
-body {
+/* ---------- Inside the site's layout ----------
+   The pages use the site's default layout (top bar and navigation on the left). Everything of
+   ours sits in .su-app, which fills the rest of the window and scrolls inside itself. */
+.main:has(.su-app) { max-width: none; }
+.main-content-wrap:has(.su-app) { max-width: none; padding: 0; }
+.main-content:has(.su-app) { line-height: inherit; }
+.main-content:has(.su-app) > hr, .main-content:has(.su-app) > footer { display: none; }
+@media (min-width: 800px) {
+  body:has(.su-app) { overflow-y: hidden; }
+}
+@media (max-width: 799.98px) {
+  body:has(.su-app) { padding-bottom: 0; }
+  body:has(.su-app) .site-footer { display: none; }
+}
+
+.su-app {
+  --app-h: calc(100vh - 52px); /* 52px: the site's top bar */
+  position: relative;
   display: grid;
-  grid-template-rows: var(--top-h) minmax(0, 1fr);
+  grid-template-rows: var(--tabs-h) minmax(0, 1fr);
   grid-template-columns: var(--side-w) minmax(0, 1fr);
-  grid-template-areas: "top top" "side main";
+  grid-template-areas: "tabs tabs" "side main";
+  height: var(--app-h);
   font: 14px/1.4 var(--sans);
   color: var(--ink);
   background: #f4f6f8;
   overflow: hidden;
 }
-body.menu-hidden { grid-template-columns: 0 minmax(0, 1fr); }
-button, select, input, textarea { font: inherit; color: inherit; }
-[hidden] { display: none !important; }
+@supports (height: 100dvh) { .su-app { --app-h: calc(100dvh - 52px); } }
+.su-app *, .su-app *::before, .su-app *::after { box-sizing: border-box; }
+:where(.su-app) :is(button, select, input, textarea) { font: inherit; color: inherit; }
+.su-app [hidden] { display: none !important; }
+
+/* The site's theme styles bare elements (and sets its own font on them); put ours back.
+   :where() keeps these as weak as the theme's own rules, so the rules further down still win. */
+:where(.su-app) :is(p, li, td, th, label, h2, h3) { font-family: inherit; }
+:where(.su-app) :is(h2, h3) { margin-bottom: 0; color: inherit; font-weight: 700; line-height: inherit; }
+:where(.su-app) p { margin-top: 0; margin-bottom: 0; }
+:where(.su-app) li { margin: 0; }
+:where(.su-app) a { color: inherit; }
+:where(.su-app) table { min-width: 0; }
+:where(.su-app) :is(th, td) { min-width: 0; padding: 1px; background: none; }
+:where(.su-app) input[type="checkbox"] { margin: 3px 3px 3px 4px; }
+.su-app a:not([class]) { background-image: none; }
+.su-app .table-wrapper { display: contents; }
+/* The theme's rules for page content are stronger than a class, so these are spelled out. */
+.main-content .su-app :is(h2, h3) { margin-top: 0; }
+.main-content .su-app :is(h2, h3, li) { position: static; }
+.main-content .su-app li::before { content: none; }
+.main-content .su-app :is(.cal-key, .evs, .d-who) { margin: 0; padding: 0; list-style: none; }
+.main-content .su-app .cal-key { margin-top: 12px; }
+.main-content .su-app .d-list { margin: 0; padding-left: 18px; list-style: disc; }
+/* The site's head adds an empty spacer paragraph at the top of every page. */
+body:has(.su-app) > p:empty { display: none; }
 
 svg.i {
   width: 18px; height: 18px; flex: none;
@@ -62,40 +101,30 @@ svg.i {
   stroke-linecap: round; stroke-linejoin: round;
 }
 
-/* ---------- Top bar ---------- */
-.topbar {
-  grid-area: top;
-  display: flex; align-items: center; gap: 6px;
-  padding: 0 10px;
-  background: var(--brand); color: #fff;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
-  z-index: 6;
+/* ---------- Page tabs ---------- */
+.page-tabs {
+  grid-area: tabs;
+  display: flex; align-items: stretch; gap: 2px; min-width: 0;
+  padding: 0 12px;
+  background: #fff; border-bottom: 1px solid var(--line);
+  overflow-x: auto; scrollbar-width: none;
 }
-.brand { margin: 0 0 0 4px; font-size: 15px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
-.brand a { display: inline-flex; align-items: center; gap: 12px; color: #fff; text-decoration: none; }
-.brand a:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 4px; }
-.brand img { display: block; width: auto; height: 32px; }
-.brand small { display: block; font-size: 11.5px; font-weight: 500; opacity: 0.75; }
-.brand small:empty { display: none; }
-.page-tabs { display: flex; align-self: stretch; gap: 2px; min-width: 0; margin-left: 12px; overflow-x: auto; scrollbar-width: none; }
 .page-tabs::-webkit-scrollbar { display: none; }
 .page-tabs a {
   display: flex; align-items: center; padding: 3px 12px 0;
   border-bottom: 3px solid transparent;
-  color: #dbe4f3; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;
+  color: var(--muted); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;
 }
-.page-tabs a:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
-.page-tabs a[aria-current="page"] { border-bottom-color: #fff; color: #fff; }
-.page-tabs a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
-.icon-btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 8px 10px; border: 0; border-radius: 8px;
-  background: none; color: #fff; cursor: pointer;
-  font-size: 15px; font-weight: 600;
+.page-tabs a:hover { background: var(--card); color: var(--ink); }
+.page-tabs a[aria-current="page"] { border-bottom-color: var(--brand-hi); color: var(--ink); }
+.page-tabs a:focus-visible { outline: 2px solid var(--brand-hi); outline-offset: -2px; }
+/* Phones only: opens and closes the side panel (filters, options). */
+.panel-toggle {
+  display: none; align-self: center; margin-left: auto; padding: 5px 12px;
+  border: 1px solid var(--brand-hi); border-radius: 6px; background: var(--tint); color: var(--brand-hi);
+  cursor: pointer; font-size: 13px; font-weight: 650; white-space: nowrap;
 }
-.icon-btn:hover { background: rgba(255, 255, 255, 0.13); }
-.icon-btn:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
-.icon-btn svg.i { width: 22px; height: 22px; }
+.panel-toggle:focus-visible { outline: 2px solid var(--brand-hi); outline-offset: 1px; }
 
 /* ---------- Sidebar ---------- */
 #sidebar {
@@ -105,7 +134,6 @@ svg.i {
   padding: 12px 8px 0 12px;
   background: var(--side); border-right: 1px solid var(--line);
 }
-body.menu-hidden #sidebar { display: none; }
 
 .program-row {
   display: flex; align-items: center; gap: 4px;
@@ -170,7 +198,7 @@ body.menu-hidden #sidebar { display: none; }
 .list-heading .n { color: #5d6b7a; font-weight: 600; }
 
 /* ---------- Main ---------- */
-main { grid-area: main; display: flex; flex-direction: column; min-width: 0; overflow: auto; }
+.su-main { grid-area: main; display: flex; flex-direction: column; min-width: 0; overflow: auto; }
 .short { display: none; }
 /* "Data: ..." source line at the end of each page (text set in js/shared.js). */
 .data-src { margin: 12px 2px 16px; color: var(--muted); font-size: 12px; line-height: 1.45; }
@@ -179,9 +207,9 @@ main { grid-area: main; display: flex; flex-direction: column; min-width: 0; ove
 .data-src a:hover { color: var(--brand-hi); }
 
 /* ---------- Buttons and toast ---------- */
-.btn { padding: 9px 16px; border: 0; border-radius: 6px; background: #eef0f3; font-weight: 600; cursor: pointer; }
-.btn.primary { background: var(--brand-hi); color: #fff; }
-.btn:focus-visible { outline: 2px solid var(--brand-hi); outline-offset: 2px; }
+.su-btn { padding: 9px 16px; border: 0; color: var(--ink); border-radius: 6px; background: #eef0f3; font-weight: 600; cursor: pointer; }
+.su-btn.primary { background: var(--brand-hi); color: #fff; }
+.su-btn:focus-visible { outline: 2px solid var(--brand-hi); outline-offset: 2px; }
 
 #toast {
   position: fixed; left: 50%; bottom: 24px; z-index: 20;
@@ -193,29 +221,21 @@ main { grid-area: main; display: flex; flex-direction: column; min-width: 0; ove
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---------- Small screens: the side panel slides over the page ---------- */
-@media (max-width: 760px) {
-  body, body.menu-hidden { grid-template-columns: 0 minmax(0, 1fr); }
+@media (max-width: 799.98px) {
+  .su-app { grid-template-columns: 0 minmax(0, 1fr); }
   #sidebar {
-    position: fixed; top: var(--top-h); bottom: 0; left: 0; z-index: 5;
+    position: absolute; top: var(--tabs-h); bottom: 0; left: 0; z-index: 5;
     width: min(90vw, 380px);
-    box-shadow: 6px 0 20px rgba(0, 0, 0, 0.35);
+    border-right: 0; box-shadow: 6px 0 20px rgba(0, 0, 0, 0.35);
   }
-  .brand { display: none; }
-  #sidebar { border-right: 0; }
-  .topbar { gap: 2px; padding: 0 6px; }
-  /* The tabs scroll sideways if they must. */
-  .page-tabs { flex: 0 1 auto; min-width: 0; margin-left: 0; overflow-x: auto; scrollbar-width: none; }
-  .page-tabs::-webkit-scrollbar { display: none; }
-  .page-tabs a { padding: 3px 6px 0; font-size: 13px; }
-  .icon-btn { padding: 8px 6px; }
+  body.menu-hidden #sidebar { display: none; }
+  .panel-toggle { display: inline-block; }
+  .page-tabs { padding: 0 6px; }
+  .page-tabs a { padding: 3px 8px 0; font-size: 13px; }
   .long { display: none; }
   .short { display: inline; }
 }
-@media (max-width: 400px) {
-  .page-tabs a { padding: 3px 4px 0; font-size: 12.5px; }
-  .icon-btn { padding: 8px 4px; }
-}
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; animation: none !important; }
+  .su-app * { transition: none !important; animation: none !important; }
 }

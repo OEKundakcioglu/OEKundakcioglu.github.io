@@ -410,12 +410,12 @@
       <div class="d-meta">${c ? `${c[1] ?? '?'} SU · ${c[2] ?? '?'} ECTS` : ''}${OFFERED.has(code) ? `${c ? ' · ' : ''}offered in ${esc(semester.name)}` : ''}</div>
       ${groupLines(code).map((l) => `<div class="d-meta">${esc(l)}</div>`).join('')}
       <div class="d-sec">Needs</div>
-      ${needs.length ? `<ul class="d-list">${needs.map((g) => `<li>${g.map(codeButton).join(' <span class="or">or</span> ')}</li>`).join('')}</ul>` : '<p class="d-none">No prerequisites.</p>'}
+      ${needs.length ? `<ul class="d-list">${needs.map((g) => `<li>${g.map(codeButton).join(' <span class="or">or</span> ')}</li>`).join('')}</ul>` : '<p class="d-empty">No prerequisites.</p>'}
       <div class="d-sec">Who can register</div>
-      ${who.length ? `<ul class="d-who">${who.map((r) => `<li><span class="w-label">${esc(r.label)}</span> ${r.codes ? r.values.map(codeButton).join(' ') : esc(r.values.join(', '))}</li>`).join('')}</ul>` : '<p class="d-none">No limits listed.</p>'}
+      ${who.length ? `<ul class="d-who">${who.map((r) => `<li><span class="w-label">${esc(r.label)}</span> ${r.codes ? r.values.map(codeButton).join(' ') : esc(r.values.join(', '))}</li>`).join('')}</ul>` : '<p class="d-empty">No limits listed.</p>'}
       <div class="d-sec">Unlocks</div>
       ${opens.length ? `<div class="d-chips">${opens.map(codeButton).join('')}</div>
-        <p class="d-note">${later > opens.length ? `${later} courses in this chart depend on it, directly or through other courses.` : ''}</p>` : '<p class="d-none">Nothing in this chart.</p>'}`;
+        <p class="d-note">${later > opens.length ? `${later} courses in this chart depend on it, directly or through other courses.` : ''}</p>` : '<p class="d-empty">Nothing in this chart.</p>'}`;
   }
 
   function select(code, { scroll = false } = {}) {

@@ -1,33 +1,27 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#14213d">
-  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-  <title>Prerequisites · Datart</title>
-  <meta name="description" content="See which Sabancı University courses open which, year by year: prerequisites and who can register for your program's required, core and area courses.">
-  <link rel="preload" href="fonts/space-grotesk-latin.woff2?v=5.3.1" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/prereq.css">
-</head>
-<body class="prereq-page">
+---
+layout: default
+title: Prerequisites
+description: "See which Sabancı University courses open which, year by year: prerequisites and who can register for your program's required, core and area courses."
+nav_exclude: true
+search_exclude: true
+permalink: /su/prereq.html
+---
+
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/prereq.css">
+
+<div class="su-app prereq-page">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
     <symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 9.5L12 5l10 4.5L12 14z"/><path d="M6 11.5V16c3.5 2.5 8.5 2.5 12 0v-4.5M22 9.5v5"/></symbol>
   </svg>
 
-  <header class="topbar">
-    <button id="menu-toggle" class="icon-btn" type="button" aria-label="Show or hide the side panel" aria-controls="sidebar">
-      <svg class="i"><use href="#i-menu"/></svg>
-    </button>
-    <h1 class="brand"><a href="index.html"><img src="img/logo.png" alt="Datart" width="96" height="32"></a></h1>
-    <nav class="page-tabs" aria-label="Pages">
-      <a href="index.html"><span class="long">Academic calendar</span><span class="short">Calendar</span></a>
-      <a href="rooms.html"><span class="long">Room availability</span><span class="short">Rooms</span></a>
-      <a href="prereq.html" aria-current="page"><span class="long">Prerequisites</span><span class="short">Prereqs</span></a>
-    </nav>
-  </header>
+  <nav class="page-tabs" aria-label="SU pages">
+    <a href="./"><span class="long">Academic calendar</span><span class="short">Calendar</span></a>
+    <a href="rooms.html"><span class="long">Room availability</span><span class="short">Rooms</span></a>
+    <a href="prereq.html" aria-current="page"><span class="long">Prerequisites</span><span class="short">Prereqs</span></a>
+    <button id="menu-toggle" class="panel-toggle" type="button" aria-label="Show or hide the chart options" aria-controls="sidebar">Options</button>
+  </nav>
+
 
   <aside id="sidebar" aria-label="Chart options">
     <label class="program-row" title="Your major's required, core and area courses are charted">
@@ -66,13 +60,15 @@
     </div>
   </aside>
 
-  <main id="main">
+  <div id="main" class="su-main">
     <div id="chart-wrap" class="chart-wrap">
       <svg id="chart" role="group" aria-label="Prerequisite flowchart"></svg>
     </div>
-  </main>
+  </div>
+</div>
 
-  <script src="data/courses.js"></script>
+<noscript><p>This page needs JavaScript.</p></noscript>
+<script src="data/courses.js"></script>
   <script src="data/schedule-202602.js"></script>
   <script src="data/calendar.js"></script>
   <script src="data/requirements.js"></script>
@@ -80,5 +76,3 @@
   <script src="js/shared.js"></script>
   <script src="js/prereq.js"></script>
   <script src="js/nav.js"></script>
-</body>
-</html>
