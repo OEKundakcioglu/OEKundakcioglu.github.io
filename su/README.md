@@ -17,7 +17,8 @@ front matter, so they no longer open straight from disk.
 ## Deploy
 
 Push to `main`; GitHub Pages builds the three pages into the site's layout and copies the CSS,
-JavaScript, data and fonts untouched. `su/tools/` and this README are left out of the published site
+JavaScript, data and fonts untouched. Each page links its CSS, JavaScript and data with the
+build time added (`?v=…`), so a browser never runs a new page with old cached files. `su/tools/` and this README are left out of the published site
 (`exclude` in `_config.yml`).
 
 ## The pages
