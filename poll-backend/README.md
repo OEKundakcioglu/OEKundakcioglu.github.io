@@ -20,7 +20,7 @@ Use the Google account whose calendar should send the invites.
 
 ## Day to day
 
-- **New poll:** erhun.me/poll/admin/ → New poll → add weekly slots → Create poll → copy the share link.
+- **New poll:** erhun.me/poll/admin/ → New poll → choose **Weekly** or **Specific dates** → add slots → Create poll → copy the share link.
 - **Remove a response:** click **Delete** under the person's name in the responses table.
 - **Invite people:** pick a slot under *Send a calendar invite*. Everyone available is pre-selected; untick or add guests, set the first date, duration, location, repeat and Meet link, then **Send invites**.
 - **Change a meeting:** **Edit** on the meeting card. Saving updates the calendar event and emails the change to all guests. **Cancel meeting** deletes it and notifies them.

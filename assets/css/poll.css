@@ -300,6 +300,10 @@ textarea.pl-input-text {
   gap: 8px;
 }
 
+.pl-mode {
+  margin-bottom: 10px;
+}
+
 /* Availability grid */
 
 .pl-legend {
@@ -414,6 +418,15 @@ textarea.pl-input-text {
 .poll-app .pl-grid .pl-day {
   color: var(--pl-heading);
   font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The date and the weekday may break onto two lines, but neither breaks inside. */
+.poll-app .pl-grid .pl-dated {
+  white-space: normal;
+}
+
+.pl-dated span {
   white-space: nowrap;
 }
 
@@ -533,7 +546,12 @@ textarea.pl-input-text {
 
 @media (max-width: 600px) {
   .pl-option {
-    grid-template-columns: 1fr 1fr 70px;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 60px;
+  }
+
+  .pl-option .pl-input-text {
+    min-width: 0;
+    padding: 6px;
   }
 
   .pl-option .pl-sub {
