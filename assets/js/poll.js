@@ -7,6 +7,8 @@
   const API = root.dataset.api;
   const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const SHORT = DAYS.map((d) => d.slice(0, 3));
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const MAX_SLOTS = 300;
   const params = new URLSearchParams(location.search);
   const KEY_STORE = 'poll:admin-key';
 
@@ -51,10 +53,13 @@
   const toMin = (t) => { const [a, b] = t.split(':').map(Number); return a * 60 + b; };
   const fromMin = (m) => { const x = ((m % 1440) + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
   const timeRange = (o) => `${o.start}–${fromMin(toMin(o.start) + o.duration)}`;
-  const optLabel = (o) => `${SHORT[o.day]} ${timeRange(o)}`;
+  const dateLabel = (s) => { const [y, m, d] = s.split('-').map(Number); return `${MONTHS[m - 1]} ${d}, ${y}`; };
+  const dayLabel = (o) => (o.date ? `${dateLabel(o.date)} ${DAYS[dayOfDate(o.date)]}` : DAYS[o.day]);
+  const optLabel = (o) => `${o.date ? dayLabel(o) : SHORT[o.day]} ${timeRange(o)}`;
   const durLabel = (m) => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`);
   const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const dayOfDate = (s) => (new Date(`${s}T12:00:00`).getDay() + 6) % 7;
+  const plusDays = (s, n) => { const d = new Date(`${s}T12:00:00`); d.setDate(d.getDate() + n); return isoDate(d); };
   const nextDate = (day) => {
     const d = new Date();
     d.setDate(d.getDate() + (((day - (d.getDay() + 6) % 7) + 7) % 7 || 7));
@@ -107,8 +112,8 @@
     const groups = [];
     opts.forEach((o) => {
       const last = groups[groups.length - 1];
-      if (last && last.day === o.day) last.span += 1;
-      else groups.push({ day: o.day, span: 1 });
+      if (last && dayLabel(last.o) === dayLabel(o)) last.span += 1;
+      else groups.push({ o, span: 1 });
     });
 
     const cell = (o, i, vote) => h('td', { class: `pl-cell pl-${vote || 'no'}${best[i] ? ' is-best' : ''}`, title: `${optLabel(o)}: ${WORD[vote || 'no']}` }, MARK[vote] || '');
@@ -119,7 +124,7 @@
         h('button', {
           type: 'button',
           class: `pl-toggle pl-${vote}`,
-          'aria-label': `${DAYS[o.day]} ${timeRange(o)}: ${WORD[vote]}`,
+          'aria-label': `${dayLabel(o)} ${timeRange(o)}: ${WORD[vote]}`,
           onclick: () => {
             const order = poll.allowMaybe ? ['no', 'yes', 'maybe'] : ['no', 'yes'];
             const next = order[(order.indexOf(vote) + 1) % order.length];
@@ -132,7 +137,8 @@
     return h('div', { class: 'pl-scroll' }, h('table', { class: 'pl-grid' },
       h('thead', null,
         h('tr', null, h('th', { class: 'pl-name', rowspan: 2 }, `${rows.length} participant${rows.length === 1 ? '' : 's'}`),
-          groups.map((g) => h('th', { colspan: g.span, class: 'pl-day' }, DAYS[g.day]))),
+          groups.map((g) => h('th', { colspan: g.span, class: `pl-day${g.o.date ? ' pl-dated' : ''}` },
+            g.o.date ? [h('span', null, dateLabel(g.o.date)), ' ', h('span', null, DAYS[dayOfDate(g.o.date)])] : DAYS[g.o.day]))),
         h('tr', null, opts.map((o, i) => h('th', { class: `pl-time${best[i] ? ' is-best' : ''}` },
           h('span', null, o.start), h('span', { class: 'pl-time-end' }, fromMin(toMin(o.start) + o.duration)))))),
       h('tbody', null,
@@ -147,14 +153,14 @@
       h('tfoot', null, h('tr', null, h('th', { class: 'pl-name' }, 'Available'),
         tally.map((t, i) => h('td', { class: `pl-count${best[i] ? ' is-best' : ''}` },
           h('strong', null, String(t.yes)), t.maybe ? h('span', { class: 'pl-sub' }, ` +${t.maybe}`) : null))),
-      cal ? h('tr', { class: 'pl-cal-row' }, h('th', { class: 'pl-name' }, 'Your calendar', h('span', { class: 'pl-sub' }, `next ${cal.weeks} weeks`)),
-        cal.slots.map((c) => calCell(c, cal.hideAbove))) : null)));
+      cal ? h('tr', { class: 'pl-cal-row' }, h('th', { class: 'pl-name' }, 'Your calendar', cal.dated ? null : h('span', { class: 'pl-sub' }, `next ${cal.weeks} weeks`)),
+        cal.slots.map((c) => calCell(c, cal.hideAbove, cal.dated))) : null)));
   }
 
-  function calCell(c, hideAbove) {
+  function calCell(c, hideAbove, dated) {
     const hidden = hideAbove != null && c.busy > hideAbove;
-    return h('td', { class: `pl-cal ${c.busy ? 'is-busy' : 'is-free'}`, title: `Busy in ${c.busy} of ${c.total} weeks${hidden ? ' · hidden from participants' : ''}` },
-      c.busy ? `${c.busy}/${c.total}` : 'free', hidden ? h('span', { class: 'pl-sub pl-cal-hidden' }, 'hidden') : null);
+    return h('td', { class: `pl-cal ${c.busy ? 'is-busy' : 'is-free'}`, title: `${dated ? (c.busy ? 'Busy' : 'Free') : `Busy in ${c.busy} of ${c.total} weeks`}${hidden ? ' · hidden from participants' : ''}` },
+      c.busy ? (dated ? 'busy' : `${c.busy}/${c.total}`) : 'free', hidden ? h('span', { class: 'pl-sub pl-cal-hidden' }, 'hidden') : null);
   }
 
   function legend(poll) {
@@ -170,7 +176,7 @@
       poll.description ? h('p', { class: 'pl-desc' }, poll.description) : null,
       h('p', { class: 'pl-meta' },
         poll.location ? h('span', null, `Location: ${poll.location}`) : null,
-        h('span', null, `Weekly times, shown in ${poll.timezone}`),
+        h('span', null, `${poll.dated ? 'Times' : 'Weekly times'}, shown in ${poll.timezone}`),
         extra || null));
   }
 
@@ -242,7 +248,7 @@
       poll.closed ? h('div', { class: 'pl-banner pl-banner-muted' }, 'This poll is closed.') : null,
       !poll.options.length ? h('div', { class: 'pl-banner pl-banner-muted' }, 'This poll has no time slots yet.') : null,
       poll.options.length ? [
-        poll.closed ? null : h('p', { class: 'pl-muted' }, 'Click the boxes in your row to mark when you are available every week.'),
+        poll.closed ? null : h('p', { class: 'pl-muted' }, `Click the boxes in your row to mark when you are available${poll.dated ? '' : ' every week'}.`),
         legend(poll),
         gridBox,
         poll.hideResponses ? h('p', { class: 'pl-hint' }, 'Other responses are only visible to the organizer.') : null,
@@ -334,8 +340,9 @@
 
     const avail = data.availability;
     const calOk = avail && !avail.error;
-    const calInfo = calOk ? { weeks: avail.weeks, slots: avail.slots, hideAbove: poll.calendarHide ? poll.calendarTolerance : null } : null;
-    const hiddenCount = calOk && poll.calendarHide ? avail.slots.filter((c) => c.busy > poll.calendarTolerance).length : 0;
+    const tolerance = poll.dated ? 0 : poll.calendarTolerance;
+    const calInfo = calOk ? { dated: poll.dated, weeks: avail.weeks, slots: avail.slots, hideAbove: poll.calendarHide ? tolerance : null } : null;
+    const hiddenCount = calOk && poll.calendarHide ? avail.slots.filter((c) => c.busy > tolerance).length : 0;
     const scheduleBox = h('div');
     const showSchedule = (event) => scheduleBox.replaceChildren(scheduler(key, data, event, refresh));
     showSchedule(null);
@@ -389,7 +396,7 @@
         const c = data.availability && !data.availability.error ? data.availability.slots[i] : null;
         const yes = responses.filter((r) => r.votes[o.id] === 'yes').length;
         const maybe = responses.filter((r) => r.votes[o.id] === 'maybe').length;
-        return h('option', { value: o.id, selected: o.id === ev.optionId }, `${optLabel(o)} · ${yes} yes${maybe ? `, ${maybe} if need be` : ''}${c ? (c.busy ? ` · you are busy ${c.busy}/${c.total} weeks` : ' · you are free') : ''}`);
+        return h('option', { value: o.id, selected: o.id === ev.optionId }, `${optLabel(o)} · ${yes} yes${maybe ? `, ${maybe} if need be` : ''}${c ? (c.busy ? (poll.dated ? ' · you are busy' : ` · you are busy ${c.busy}/${c.total} weeks`) : ' · you are free') : ''}`);
       }));
 
     const checks = withEmail.map((r) => ({ r, box: h('input', { type: 'checkbox', checked: Boolean(editing && ev.attendees.includes(r.email)) }), mark: h('span', { class: 'pl-chip' }) }));
@@ -433,7 +440,7 @@
     optSelect.addEventListener('change', () => {
       const o = poll.options.find((x) => x.id === optSelect.value);
       if (o) {
-        date.value = nextDate(o.day);
+        date.value = o.date || nextDate(o.day);
         time.value = o.start;
         duration.value = o.duration;
         selectAvailable();
@@ -492,6 +499,8 @@
   function editor(key, poll, initialAvail) {
     const p = poll || { title: '', description: '', location: '', timezone: browserZone(), allowMaybe: true, hideResponses: false, closed: false, options: [] };
     let options = p.options.map((o) => Object.assign({}, o));
+    let dated = Boolean(p.dated);
+    const otherMode = {};
 
     const title = h('input', { class: 'pl-input-text', type: 'text', value: p.title, maxlength: 200, required: true });
     const desc = h('textarea', { class: 'pl-input-text', rows: 3 });
@@ -509,23 +518,24 @@
     const calHide = h('input', { type: 'checkbox', checked: p.calendarHide !== false });
     const calTol = h('input', { class: 'pl-input-text', type: 'number', min: 0, max: 26, value: p.calendarTolerance || 0 });
     const calSettings = () => ({
+      dated,
       timezone: tz.value, calendarCheck: calCheck.checked, calendarIds: calIds.value, calendarFrom: calFrom.value,
       calendarWeeks: Number(calWeeks.value), calendarHide: calHide.checked, calendarTolerance: Number(calTol.value),
     });
-    const slotKey = (o) => `${o.day}|${o.start}|${o.duration}`;
+    const slotKey = (o) => `${o.date || o.day}|${o.start}|${o.duration}`;
     const busyMap = new Map();
     if (initialAvail) p.options.forEach((o, i) => busyMap.set(slotKey(o), initialAvail.slots[i]));
     const calBox = h('div', { class: 'pl-generator' },
       h('label', { class: 'pl-check' }, calCheck, ' Check my Google Calendar for conflicts'),
       h('div', { class: 'pl-cal-settings' },
         field('Calendars to check', calIds, '"primary" is your main calendar. Add other calendar IDs (for example a work calendar shared with this account), separated by commas.'),
-        h('div', { class: 'pl-grid-form' }, field('Check from', calFrom, 'Empty means today.'), field('Weeks to check', calWeeks)),
+        h('div', { class: 'pl-grid-form pl-weekly-only' }, field('Check from', calFrom, 'Empty means today.'), field('Weeks to check', calWeeks)),
         h('label', { class: 'pl-check' }, calHide, ' Hide slots from participants when I am busy'),
-        field('Busy weeks allowed before hiding', calTol, '0 hides a slot if you are busy in any checked week. For example, 1 tolerates a single clash.'),
+        h('div', { class: 'pl-weekly-only' }, field('Busy weeks allowed before hiding', calTol, '0 hides a slot if you are busy in any checked week. For example, 1 tolerates a single clash.')),
         h('div', { class: 'pl-actions' },
           h('button', { type: 'button', class: 'pl-btn', onclick: (e) => checkCalendar(e.currentTarget) }, 'Check my calendar now'),
           h('button', { type: 'button', class: 'pl-btn pl-btn-quiet', onclick: () => {
-            const tol = Number(calTol.value) || 0;
+            const tol = dated ? 0 : Number(calTol.value) || 0;
             const busy = options.filter((o) => (busyMap.get(slotKey(o)) || { busy: 0 }).busy > tol);
             if (!busy.length) return toast('No checked slot clashes with your calendar.');
             if (!window.confirm(`Remove ${busy.length} slot${busy.length === 1 ? '' : 's'} that clash with your calendar?`)) return null;
@@ -545,7 +555,7 @@
           options.forEach((o, i) => busyMap.set(slotKey(o), res.slots[i]));
           drawOptions();
           const clash = res.slots.filter((c) => c.busy).length;
-          return toast(`${clash} of ${options.length} slots clash with your calendar in the next ${res.weeks} weeks.${res.warnings && res.warnings.length ? ` Could not read: ${res.warnings.join('; ')}` : ''}`, Boolean(res.warnings && res.warnings.length));
+          return toast(`${clash} of ${options.length} slots clash with your calendar${dated ? '' : ` in the next ${res.weeks} weeks`}.${res.warnings && res.warnings.length ? ` Could not read: ${res.warnings.join('; ')}` : ''}`, Boolean(res.warnings && res.warnings.length));
         } catch (err) {
           return toast(err.message, true);
         }
@@ -558,44 +568,98 @@
     const len = h('input', { class: 'pl-input-text', type: 'number', min: 5, max: 1440, step: 5, value: 60 });
     const list = h('div', { class: 'pl-options' });
 
-    const sorted = () => options.sort((a, b) => a.day - b.day || a.start.localeCompare(b.start) || a.duration - b.duration);
+    const firstDate = h('input', { class: 'pl-input-text', type: 'date' });
+    const lastDate = h('input', { class: 'pl-input-text', type: 'date' });
+    const mode = h('select', { class: 'pl-input-text' },
+      h('option', { value: 'weekly' }, 'Weekly (every Tuesday)'),
+      h('option', { value: 'dated', selected: dated }, 'Specific dates (Jan 12, 2027 Tuesday)'));
+
+    const sorted = () => options.sort((a, b) => (dated ? a.date.localeCompare(b.date) : a.day - b.day) || a.start.localeCompare(b.start) || a.duration - b.duration);
     function drawOptions() {
       sorted();
       list.replaceChildren(...(options.length ? options.map((o) => h('div', { class: 'pl-option' },
-        h('select', { class: 'pl-input-text', 'aria-label': 'Day', onchange: (e) => { o.day = Number(e.target.value); drawOptions(); } },
+        dated ? h('input', { class: 'pl-input-text', type: 'date', value: o.date, 'aria-label': 'Date', onchange: (e) => {
+          if (e.target.value) { o.date = e.target.value; o.day = dayOfDate(o.date); }
+          drawOptions();
+        } }) : h('select', { class: 'pl-input-text', 'aria-label': 'Day', onchange: (e) => { o.day = Number(e.target.value); drawOptions(); } },
           DAYS.map((d, i) => h('option', { value: i, selected: i === o.day }, d))),
         h('input', { class: 'pl-input-text', type: 'time', value: o.start, 'aria-label': 'Start time', onchange: (e) => { if (e.target.value) { o.start = e.target.value; drawOptions(); } } }),
         h('input', { class: 'pl-input-text', type: 'number', min: 5, max: 1440, step: 5, value: o.duration, 'aria-label': 'Duration in minutes', onchange: (e) => { o.duration = Math.max(5, Number(e.target.value) || 60); drawOptions(); } }),
-        h('span', { class: 'pl-sub' }, `min · ends ${fromMin(toMin(o.start) + o.duration)}`,
+        h('span', { class: 'pl-sub' }, `min · ends ${fromMin(toMin(o.start) + o.duration)}${dated ? ` · ${SHORT[o.day]}` : ''}`,
           busyMap.has(slotKey(o)) ? h('span', { class: `pl-cal-badge ${busyMap.get(slotKey(o)).busy ? 'is-busy' : 'is-free'}` },
-            busyMap.get(slotKey(o)).busy ? `busy ${busyMap.get(slotKey(o)).busy}/${busyMap.get(slotKey(o)).total}` : 'free') : null),
+            busyMap.get(slotKey(o)).busy ? (dated ? 'busy' : `busy ${busyMap.get(slotKey(o)).busy}/${busyMap.get(slotKey(o)).total}`) : 'free') : null),
         h('button', { type: 'button', class: 'pl-link-danger', 'aria-label': `Remove ${optLabel(o)}`, onclick: () => { options = options.filter((x) => x !== o); drawOptions(); } }, 'Remove')))
         : [h('p', { class: 'pl-muted' }, 'No time slots yet. Add some above.')]));
     }
 
     function addSlots() {
-      const days = dayBoxes.filter((b) => b.checked).map((b) => Number(b.value));
+      const weekdays = dayBoxes.filter((b) => b.checked).map((b) => Number(b.value));
+      let days = weekdays.map((day) => ({ day }));
+      if (dated) {
+        const first = firstDate.value;
+        const last = lastDate.value || first;
+        if (!first) return toast('Choose a date.', true);
+        if (last < first) return toast('The last date is before the first date.', true);
+        if (last > plusDays(first, 366)) return toast('Choose a range of at most one year.', true);
+        days = [];
+        for (let date = first; date <= last; date = plusDays(date, 1)) {
+          const day = dayOfDate(date);
+          if (first === last || weekdays.includes(day)) days.push({ date, day });
+        }
+        if (!days.length) return toast('None of the chosen weekdays fall between these dates.', true);
+      }
       const a = toMin(from.value || '00:00');
       const b = toMin(to.value || '00:00') || 1440;
       const step = Math.max(5, Number(len.value) || 60);
       if (!days.length) return toast('Choose at least one day.', true);
       if (b - a < step) return toast('The time range is shorter than one slot.', true);
-      let added = 0;
-      days.forEach((day) => {
+      const fresh = [];
+      days.forEach((d) => {
         for (let t = a; t + step <= b; t += step) {
           const start = fromMin(t);
-          if (!options.some((o) => o.day === day && o.start === start && o.duration === step)) { options.push({ day, start, duration: step }); added += 1; }
+          const slot = { ...d, start, duration: step };
+          if (!options.some((o) => slotKey(o) === slotKey(slot))) fresh.push(slot);
         }
       });
+      if (options.length + fresh.length > MAX_SLOTS) return toast(`A poll can have at most ${MAX_SLOTS} slots; this would make ${options.length + fresh.length}.`, true);
+      options.push(...fresh);
+      const added = fresh.length;
       drawOptions();
       return toast(`${added} slot${added === 1 ? '' : 's'} added.`);
     }
+
+    /* Switching keeps the slots: weekly ones move to their next date, dated ones collapse to their weekday. */
+    function setMode(next) {
+      if (next === dated) return;
+      otherMode[dated] = options;
+      if (otherMode[next] && otherMode[next].length) options = otherMode[next];
+      else if (next) options = options.map((o) => ({ ...o, date: nextDate(o.day) }));
+      else {
+        const seen = new Set();
+        options = options.map(({ date, ...o }) => o).filter((o) => !seen.has(slotKey(o)) && seen.add(slotKey(o)));
+      }
+      dated = next;
+      syncMode();
+      drawOptions();
+    }
+
+    function syncMode() {
+      form.querySelectorAll('.pl-weekly-only').forEach((el) => { el.hidden = dated; });
+      form.querySelectorAll('.pl-dated-only').forEach((el) => { el.hidden = !dated; });
+      form.querySelector('.pl-days').hidden = dated && (!lastDate.value || lastDate.value === firstDate.value);
+    }
+    mode.addEventListener('change', () => setMode(mode.value === 'dated'));
+    [firstDate, lastDate].forEach((el) => el.addEventListener('change', () => syncMode()));
 
     const save = h('button', { type: 'submit', class: 'pl-btn pl-btn-primary' }, poll ? 'Save poll' : 'Create poll');
     const form = h('form', { class: 'pl-card pl-form', onsubmit: async (e) => {
       e.preventDefault();
       await busy(save, async () => {
         try {
+          if (dated) {
+            const server = await api('adminCheck', { key });
+            if (!(server.features || []).includes('dated')) throw new Error('The poll backend needs an update before it can save specific dates (see Maintenance in poll-backend/README.md).');
+          }
           const saved = await api('adminSavePoll', { key, poll: {
             id: poll ? poll.id : undefined, title: title.value, description: desc.value, location: loc.value, timezone: tz.value,
             allowMaybe: maybe.checked, hideResponses: hide.checked, closed: closed.checked, options, ...calSettings(), timezone: tz.value,
@@ -610,8 +674,10 @@
     field('Title', title),
     field('Description', desc),
     h('div', { class: 'pl-grid-form' }, field('Location', loc), field('Time zone', tz, 'All times in this poll and its invites use this zone.')),
-    h('div', { class: 'pl-field' }, h('span', { class: 'pl-label' }, 'Time slots (repeat every week)'),
+    h('div', { class: 'pl-field' }, h('span', { class: 'pl-label' }, 'Time slots'),
+      h('div', { class: 'pl-mode' }, field('Type', mode)),
       h('div', { class: 'pl-generator' },
+        h('div', { class: 'pl-grid-form pl-dated-only' }, field('Date', firstDate), field('Last date (optional)', lastDate, 'Adds the same times on the chosen weekdays up to this date.')),
         h('div', { class: 'pl-checks pl-days' }, dayBoxes.map((box, i) => h('label', { class: 'pl-check' }, box, ` ${SHORT[i]}`))),
         h('div', { class: 'pl-grid-form' }, field('From', from), field('To', to), field('Slot length (minutes)', len, 'Use the full range for one long slot.')),
         h('div', { class: 'pl-actions' }, h('button', { type: 'button', class: 'pl-btn', onclick: addSlots }, 'Add slots'),
@@ -633,6 +699,7 @@
 
     drawOptions();
     syncCal();
+    syncMode();
     return form;
   }
 

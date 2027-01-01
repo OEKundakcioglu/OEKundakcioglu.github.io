@@ -4,6 +4,7 @@
  */
 
 const SHEETS = { polls: 'Polls', responses: 'Responses', events: 'Events' };
+const DATE_RE = /^\d{4}-\d\d-\d\d$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function setup() {
@@ -42,7 +43,7 @@ function handle_(req) {
   }
   if (!isAdmin_(req.key)) throw new Error('Invalid admin key.');
   switch (req.action) {
-    case 'adminCheck': return true;
+    case 'adminCheck': return { features: ['dated'] };
     case 'adminListPolls': return listPolls_();
     case 'adminGetPoll': return adminPoll_(req.pollId);
     case 'adminCheckSlots': return availability_(pollSettings_(req.poll || {}), (req.poll && req.poll.options) || []);
@@ -135,12 +136,16 @@ function responsesFor_(pollId) {
 function savePoll_(p) {
   const existing = p.id ? find_(SHEETS.polls, p.id) : null;
   if (p.id && !existing) throw new Error('Poll not found.');
-  const options = (Array.isArray(p.options) ? p.options : []).slice(0, 300).map((o) => ({
-    id: /^o[a-z0-9]{12}$/.test(o.id) ? o.id : newId_('o'),
-    day: clamp_(o.day, 0, 6, 0),
-    start: /^([01]\d|2[0-3]):[0-5]\d$/.test(o.start) ? o.start : '09:00',
-    duration: clamp_(o.duration, 5, 24 * 60, 60),
-  })).sort((a, b) => a.day - b.day || a.start.localeCompare(b.start) || a.duration - b.duration);
+  const dated = Boolean(p.dated);
+  const options = (Array.isArray(p.options) ? p.options : []).slice(0, 300).map((o) => {
+    if (dated && !DATE_RE.test(o.date)) throw new Error('Every time slot needs a date.');
+    return Object.assign({
+      id: /^o[a-z0-9]{12}$/.test(o.id) ? o.id : newId_('o'),
+      day: dated ? weekday_(o.date) : clamp_(o.day, 0, 6, 0),
+      start: /^([01]\d|2[0-3]):[0-5]\d$/.test(o.start) ? o.start : '09:00',
+      duration: clamp_(o.duration, 5, 24 * 60, 60),
+    }, dated ? { date: o.date } : {});
+  }).sort((a, b) => (dated ? a.date.localeCompare(b.date) : a.day - b.day) || a.start.localeCompare(b.start) || a.duration - b.duration);
 
   const poll = {
     id: existing ? existing.id : newId_('p'),
@@ -183,7 +188,7 @@ function publicPoll_(req) {
   const visible = poll.hideResponses ? [] : all;
   if (poll.calendarCheck && poll.calendarHide) {
     const avail = availability_(poll, poll.options);
-    if (!avail.error) poll.options = poll.options.filter((o, i) => avail.slots[i].busy <= poll.calendarTolerance);
+    if (!avail.error) poll.options = poll.options.filter((o, i) => avail.slots[i].busy <= (poll.dated ? 0 : poll.calendarTolerance));
   }
   ['calendarIds', 'calendarFrom', 'calendarWeeks', 'calendarTolerance'].forEach((k) => delete poll[k]);
   return {
@@ -206,10 +211,11 @@ function adminPoll_(pollId) {
   };
 }
 
-/* ---------- calendar availability (weekly slots checked against your free/busy) ---------- */
+/* ---------- calendar availability (slots checked against your free/busy) ---------- */
 
 function pollSettings_(p) {
   return {
+    dated: Boolean(p.dated),
     timezone: clean_(p.timezone, 64) || Session.getScriptTimeZone(),
     calendarCheck: Boolean(p.calendarCheck),
     calendarHide: p.calendarHide !== false,
@@ -225,9 +231,14 @@ function addDays_(date, days) {
   return new Date(Date.UTC(d[0], d[1] - 1, d[2]) + days * 86400000).toISOString().slice(0, 10);
 }
 
+/* 0 = Monday … 6 = Sunday */
+function weekday_(date) {
+  return (new Date(date + 'T00:00:00Z').getUTCDay() + 6) % 7;
+}
+
 function busyIntervals_(ids, timeMin, timeMax) {
   const cache = CacheService.getScriptCache();
-  const cacheKey = 'fb:' + Utilities.base64Encode(ids.join(',') + '|' + timeMin + '|' + timeMax).slice(0, 200);
+  const cacheKey = 'fb:' + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, ids.join(',') + '|' + timeMin + '|' + timeMax));
   const hit = cache.get(cacheKey);
   if (hit) return JSON.parse(hit);
 
@@ -251,11 +262,12 @@ function busyIntervals_(ids, timeMin, timeMax) {
 }
 
 function availability_(settings, options) {
+  if (settings.dated) return datedAvailability_(settings, options);
   const tz = settings.timezone;
   const from = settings.calendarFrom || Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
   const weeks = settings.calendarWeeks;
   const ids = settings.calendarIds.split(/[\s,;]+/).filter(Boolean);
-  const fromDay = (new Date(from + 'T00:00:00Z').getUTCDay() + 6) % 7;
+  const fromDay = weekday_(from);
   const at = (date, time) => Utilities.parseDate(date + ' ' + time, tz, 'yyyy-MM-dd HH:mm').getTime();
 
   let found;
@@ -276,6 +288,33 @@ function availability_(settings, options) {
     return { busy, total: weeks };
   });
   return { from, weeks, slots, warnings: found.errors };
+}
+
+/* Dated slots happen once, so each one is checked on its own date: busy is 0 or 1. */
+function datedAvailability_(settings, options) {
+  const tz = settings.timezone;
+  const ids = settings.calendarIds.split(/[\s,;]+/).filter(Boolean);
+  const at = (date, time) => Utilities.parseDate(date + ' ' + time, tz, 'yyyy-MM-dd HH:mm').getTime();
+  const list = options || [];
+  const dates = list.map((o) => o.date).filter((d) => DATE_RE.test(d)).sort();
+  const failed = (error) => ({ error, dated: true, slots: list.map(() => ({ busy: 0, total: 1 })) });
+  if (!dates.length) return { dated: true, slots: list.map(() => ({ busy: 0, total: 1 })), warnings: [] };
+  const last = dates[dates.length - 1];
+  if (last > addDays_(dates[0], 366)) return failed('The dates are more than a year apart, so your calendar was not checked.');
+
+  let found;
+  try {
+    found = busyIntervals_(ids, new Date(at(dates[0], '00:00')).toISOString(), new Date(at(addDays_(last, 2), '00:00')).toISOString());
+  } catch (err) {
+    return failed('Could not read your calendar: ' + ((err && err.message) || err));
+  }
+  const slots = list.map((o) => {
+    if (!DATE_RE.test(o.date)) return { busy: 0, total: 1 };
+    const start = at(o.date, /^([01]\d|2[0-3]):[0-5]\d$/.test(o.start) ? o.start : '09:00');
+    const end = start + clamp_(o.duration, 5, 1440, 60) * 60000;
+    return { busy: found.busy.some((b) => b[0] < end && b[1] > start) ? 1 : 0, total: 1 };
+  });
+  return { dated: true, slots, warnings: found.errors };
 }
 
 /* ---------- responses ---------- */
